@@ -1224,6 +1224,9 @@ div.asb{display:grid;grid-template-columns:38px minmax(0,1fr);gap:11px;align-ite
 @media(max-width:350px){.smd .ic8{display:none}.smd button{font-size:13px}}
 html[data-scn] #v-set .fxm,html[data-wp] #v-set .fxm{background:color-mix(in srgb,var(--bg) 91%,var(--tx))!important}
 @media(max-width:350px){.fxqs.s{gap:7px}.fxqs.s .fxq{padding:12px 2px 9px}.fxqs.s .fxq b{font-size:23px}.fxqs.s .fxq small{font-size:11px}}
+/* ---------- only the list scrolls ----------
+   The strip behind the tab bar reaches 80 px below the app, which gave the page room to slide up when something asked to be shown. */
+body{overflow:clip}
 
 </style>
 </head>
@@ -1497,6 +1500,8 @@ const icPick=(id,cur,list)=>`<div class="icp8" id="${id}p">${list.map(n=>`<butto
    ================================================================ */
 /* actions of the 8.7 modules; they join the main table in 20_shell */
 const A8={};
+/* shows an element by moving the list only; the browser's own scrollIntoView also moves everything around it */
+const toView=e=>{const m=document.querySelector('main');if(!e||!m||!m.contains(e))return;const p=parseFloat(getComputedStyle(m).scrollPaddingTop)||60;m.scrollTo({top:Math.max(0,m.scrollTop+e.getBoundingClientRect().top-m.getBoundingClientRect().top-p),behavior:RM.matches?'auto':'smooth'})};
 /* Polish and English number forms: 1 dzień, 2 dni, 5 dni; 1 seria, 2 serie, 5 serii */
 const plc=(n,pl,en)=>{n=Math.abs(Math.round(+n||0));return S.lang==='pl'?pl[n===1?0:n%10>1&&n%10<5&&(n%100<12||n%100>14)?1:2]:en[n===1?0:1]},dniW=n=>plc(n,['dzień','dni','dni'],['day','days']),serW=n=>plc(n,['seria','serie','serii'],['set','sets']);
 const X=(pl,en)=>S.lang==='pl'?pl:en,r2=v=>Math.round((+v||0)*100)/100,clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),NF={pl:new Intl.NumberFormat('pl-PL',{maximumFractionDigits:1}),en:new Intl.NumberFormat('en-GB',{maximumFractionDigits:1})},NF2={pl:new Intl.NumberFormat('pl-PL',{maximumFractionDigits:2}),en:new Intl.NumberFormat('en-GB',{maximumFractionDigits:2})},fmt=n=>(NF[S.lang]||NF.pl).format(+n||0),fmt2=n=>(NF2[S.lang]||NF2.pl).format(+n||0),
@@ -3828,7 +3833,7 @@ e.innerHTML=`<div class="hd"><h1>${t('scan')}</h1></div>${agBtn()}<button class=
 <div id="sr"></div>${!pvReady(a.pv)?`<div class="cd"><b>${X('Dodaj klucz, by skanować jednym dotknięciem','Add a key to scan in one tap')}</b><small class="em">${X('Bez klucza działa tryb kopiuj–wklej poniżej.','Without a key, use copy & paste mode below.')}</small><button class="b w" data-a="aik">${ico('key')} ${X('Ustawienia agentów i kluczy','Agents & keys')}</button>${a.pv==='gemini'?guide(false):''}</div>`:''}
 <details class="cd" id="aimd"><summary>${t('aim')}</summary><small>${t('aihint')}</small><button class="b sm w" data-a="cp">${t('copyp')}</button><textarea class="in" id="js" rows="3" style="margin-top:8px" placeholder='{"name":"","items":[…]}' aria-label="JSON">${E(js)}</textarea><button class="b sm w" data-a="js">${t('apply')}</button></details><div id="shs"></div>`;rRes();rHist();stag(e)}
 let aiCtl=null,aiT0=0,aiTm=0;
-function aiBusy(a){const e=$('#sr');aiT0=Date.now();skOpen(a);aiLive.n=0;clearInterval(aiTm);aiTm=setInterval(()=>{const q=$('#ait');if(!q)return clearInterval(aiTm);q.textContent=fmt(Math.round((Date.now()-aiT0)/100)/10)+' s';skTick()},100);e.scrollIntoView({behavior:RM.matches?'auto':'smooth',block:'start'})}
+function aiBusy(a){const e=$('#sr');aiT0=Date.now();skOpen(a);aiLive.n=0;clearInterval(aiTm);aiTm=setInterval(()=>{const q=$('#ait');if(!q)return clearInterval(aiTm);q.textContent=fmt(Math.round((Date.now()-aiT0)/100)/10)+' s';skTick()},100);toView(e)}
 /* foods appear one by one, the moment the model has written them */
 function aiLive(s){const e=$('#ail2'),a=aiPart(s);if(!e||a.length<=aiLive.n)return;const n=aiLive.n;aiLive.n=a.length;a.slice(n).forEach((x,i)=>i?setTimeout(()=>skFood(x,n+i),i*260):skFood(x,n))}
 async function runAPI(o={}){const a=o.ag?agent(o.ag):agent();if(aiCtl)return;const nt=(sc.note||'').trim();if(!pvReady(a.pv)&&!(S.ai.fb!==false&&Object.keys(PV).some(pvReady))){toast(X('Dodaj klucz dla: ','Add a key for: ')+pvName(a.pv));return aiKeys()}if(!sc.files?.length&&!nt)return toast(t('noin'));
@@ -3841,7 +3846,7 @@ function aiFail(e,a,had){$('#sr').innerHTML=`<div class="cd zer" role="alert"><b
 
 /* ---------- Result: versions, editable items, checks ---------- */
 const setRes=(o,src,mdl)=>pushRes({n:o.n||'',ds:o.ds||'',it:o.it||[mkIt({n:o.n,g:o.g,k:o.k,p:o.p,c:o.c,f:o.f,cf:o.cfn??.7})],as:o.as||[],qs:o.qs||[],cf:o.cfn??o.cf??.7,m:1,src,mdl:mdl||''});
-function pushRes(res,l){sc.vs=(sc.vs||[]).slice(0,(sc.vi??-1)+1);if(sc.vs.length)sc.vs[sc.vs.length-1].r=cpy(sc.res);sc.vs.push({l:l||'',r:res});if(sc.vs.length>8)sc.vs.shift();sc.vi=sc.vs.length-1;sc.res=res;sc.m||=defMeal();rRes();$('#sr').scrollIntoView({behavior:RM.matches?'auto':'smooth',block:'start'})}
+function pushRes(res,l){sc.vs=(sc.vs||[]).slice(0,(sc.vi??-1)+1);if(sc.vs.length)sc.vs[sc.vs.length-1].r=cpy(sc.res);sc.vs.push({l:l||'',r:res});if(sc.vs.length>8)sc.vs.shift();sc.vi=sc.vs.length-1;sc.res=res;sc.m||=defMeal();rRes();toView($('#sr'))}
 const itRow=(i,j,o)=>`<div class="zit" data-j="${j}"><div class="rw"><button class="zin" data-a="ito" data-j="${j}" aria-expanded="${!!o}"><i class="zcd2 ${cfC(i.cf)}" title="${r(i.cf*100)}%"></i><span>${E(i.n||'—')}</span></button><b><span data-ik="${j}">${r(i.k)}</span><small> kcal</small></b></div><div class="rw zi2"><small data-im="${j}">${P1(i)}</small>${i.g?`<span class="zst"><button class="b sm" data-a="ig" data-j="${j}" data-v="-1" aria-label="−">${ico('minus')}</button><input class="in" data-ig="${j}" type="number" inputmode="decimal" value="${i.g}" aria-label="${E(i.n)} (g)"><small>g</small><button class="b sm" data-a="ig" data-j="${j}" data-v="1" aria-label="+">${ico('plus')}</button></span>`:''}</div>${i.lo>0&&i.hi>i.lo?`<div class="zrg"><button data-a="igs" data-j="${j}" data-v="${i.lo}">${i.lo} g</button><span><i style="left:${clamp((i.g-i.lo)/(i.hi-i.lo),0,1)*100}%"></i></span><button data-a="igs" data-j="${j}" data-v="${i.hi}">${i.hi} g</button></div>`:''}${o?`<div class="zie"><label>${t('name')}</label><input class="in" data-if="n" data-j="${j}" value="${E(i.n)}" autocomplete="off"><div class="g4">${['k','p','c','f'].map(k=>`<div><label>${k==='k'?'kcal':t(k)}</label><input class="in" data-if="${k}" data-j="${j}" type="number" inputmode="decimal" value="${r1(i[k])}"></div>`).join('')}</div><div class="g3 zmt"><button class="b sm" data-a="idb" data-j="${j}">${ico('swap')} ${X('Z bazy','From foods')}</button>${i.g?`<button class="b sm" data-a="ihf" data-j="${j}">½</button>`:`<button class="b sm" data-a="igr" data-j="${j}">+ ${X('gramy','grams')}</button>`}<button class="b sm dg" data-a="idel" data-j="${j}">${t('del')}</button></div></div>`:''}</div>`;
 function rRes(){const el=$('#sr'),x=sc.res;if(!el||aiCtl)return;if(!x){el.innerHTML='';return}const T0=resTot(x),ck=sanity(x),a=x.ag?agent(x.ag):null;
 el.innerHTML=`<div class="cd" id="rsc"><div class="rw"><small>${x.src==='api'?`${E(a?agName(a):'')} · ${E(x.mdl)}${x.ms?` · ${fmt(r1(x.ms/1000))} s`:''}`:t('src_'+(x.src||'man'))}</small>${x.src!=='man'?`<span class="cf8 ${cfC(x.cf)}">${t('conf')}: ${r(x.cf*100)}%</span>`:''}</div>${(sc.vs||[]).length>1?`<div class="zhs">${sc.vs.map((v,i)=>`<button class="sgc${i===sc.vi?' on':''}" data-a="rv" data-i="${i}">v${i+1}${v.l?' · '+E(v.l):''}</button>`).join('')}</div>`:''}<small class="em">${t('disc')}</small>
@@ -4591,7 +4596,7 @@ const o={id:old?old.id:uid(),n:q('bxn').value.trim()||nm0,b:'g',s:g()||base,k:r(
 mut(X('Zapisano: ','Saved: ')+o.n,()=>S.foods=old?S.foods.map(x=>x.id===old.id?{...x,...o}:x):[...S.foods,o],{s:['foods']});close()};paint()}
 function bcToScan(p){close();const base=p.sv||100,z=base/100,n=[p.br,p.n].filter(Boolean).join(' ')||p.ean;
 sc.vs=[];sc.vi=-1;setRes({n,g:base,ds:`${t('bc_base').replace('{g}',base)} · EAN ${p.ean}`,k:(p.k||0)*z,p:(p.p||0)*z,c:(p.c||0)*z,f:(p.f||0)*z},'bc','');if(p.k==null)toast(t('bc_nonut'));
-$('#sr').scrollIntoView({behavior:RM.matches?'auto':'smooth',block:'start'})}
+toView($('#sr'))}
 /* Before / After slider (Postępy) */
 const baList=()=>S.pp.filter(e=>e.ph).sort((x,y)=>x.d<y.d?-1:x.d>y.d?1:0);
 function baCard(){const a=baList();if(a.length<2)return`<div class="cd" style="text-align:center;padding:18px 14px"><b>⇆ ${t('ba_t')}</b><small style="display:block;margin-top:4px">${t('ba_need')}</small></div>`;
@@ -5594,6 +5599,9 @@ let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(fitG,200)})
 /* --kb lifts sheets above the keyboard; without a keyboard it also covers the strip left by the iPhone layout height (--gap) */
 const kbSet=()=>{const vv=window.visualViewport,h=document.documentElement,k=!vv||vv.scale>1.05?0:Math.max(0,innerHeight-vv.height-vv.offsetTop);h.style.setProperty('--kb',k>2?k+'px':`calc(-1*${h.style.getPropertyValue('--gap')||'0px'})`)};if(window.visualViewport){visualViewport.addEventListener('resize',kbSet);visualViewport.addEventListener('scroll',kbSet)}addEventListener('resize',kbSet);kbSet();
 $('main').addEventListener('scroll',barT,{passive:true});
+/* if anything still manages to slide the whole page (the keyboard, a field being shown, the system), put it back at once */
+const keepPut=()=>{const b=document.body,a=$('#app'),q=/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName||'');for(const e of[b,a])if(e&&(e.scrollTop||e.scrollLeft)){e.scrollTop=0;e.scrollLeft=0}if(!q&&(window.scrollX||window.scrollY))scrollTo(0,0)};
+document.addEventListener('scroll',e=>{const t0=e.target;if(t0===document||t0===document.body||t0===document.documentElement||t0.id==='app')keepPut()},{capture:true,passive:true});document.addEventListener('focusout',()=>setTimeout(keepPut,60));document.addEventListener('visibilitychange',()=>{if(!document.hidden)keepPut()});addEventListener('pageshow',keepPut);
 document.addEventListener('keydown',e=>{if(e.key==='Enter'){if(e.target.id==='gin')return unlock();if(e.target.id==='rfx'){e.preventDefault();return refine(e.target.value)}if(e.target.id==='dml')return A.dra()}keys8(e)});
 /* the season strings follow the coming New Year instead of a fixed 2027 */
 ['pl','en'].forEach(l=>Object.keys(T[l]).forEach(k=>{if(/^ny_/.test(k))T[l][k]=T[l][k].replace(/2027/g,NYY)}));
